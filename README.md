@@ -12,6 +12,8 @@ npm.cmd start
 
 不需要安装第三方依赖。要求 Node.js 20 或更高版本。
 
+可以直接访问https://johnyjonasson.github.io/POE2CM-Dashboard/进入
+
 ## 数据与计算
 
 - 数据源：GGG Currency Exchange 小时成交数据。POE2Scout 提供赛季及物品资料。
