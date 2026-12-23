@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="POE2 國際服跨市場通貨價差">
+  <title>POE2 市場看板</title>
+  <link rel="preconnect" href="https://web.poecdn.com">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/overrides.css">
+</head>
+<body>
+  <div class="noise"></div>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-mark">P2</span>
+      <span><b>POE2 市場看板</b><small>PATH OF EXILE 2</small></span>
+    </a>
+    <nav><a class="active" href="#market" data-i18n="navMarket">市場</a><a href="#guide" data-i18n="navGuide">攻略庫</a><a href="#about" data-i18n="navAbout">資料說明</a></nav>
+    <button id="language" class="language-btn" type="button">繁中 / EN</button>
+    <div class="live-pill"><i></i><span id="liveText">正在連線</span></div>
+  </header>
+
+  <main>
+    <section class="hero" id="market">
+      <div>
+        <p class="eyebrow">CURRENCY EXCHANGE · CROSS-MARKET</p>
+        <h1 data-i18n-html="heroTitle">發現市場之間的<br><em>價格裂縫</em></h1>
+        <p class="hero-copy" data-i18n="heroCopy">比較同一通貨在崇高石、神聖石與混沌石市場中的獨立報價，快速定位值得複核的買賣路線。</p>
+      </div>
+      <div class="hero-orb" aria-hidden="true"><span></span><b>EX</b></div>
+    </section>
+
+    <section class="controls panel">
+      <div class="field league-field"><label for="league" data-i18n="league">賽季</label><select id="league"></select></div>
+      <div class="field search-field"><label for="search" data-i18n="searchCurrency">搜尋通貨</label><div><span>⌕</span><input id="search" type="search" placeholder="例如：神聖石、Divine、Omen..." autocomplete="off"></div></div>
+      <button id="refresh" class="refresh-btn"><span>↻</span> <span data-i18n="refresh">重新整理行情</span></button>
+    </section>
+
+    <section class="stats" aria-label="市場摘要">
+      <article><span class="stat-icon gold">↗</span><div><small data-i18n="highestSpread">最高可見價差</small><strong id="topSpread">—</strong><p id="topItem">等待行情</p></div></article>
+      <article><span class="stat-icon blue">◈</span><div><small data-i18n="divineReference">神聖石參考價</small><strong id="divineRate">—</strong><p data-i18n="exPerDivine">崇高石 / 神聖石</p></div></article>
+      <article><span class="stat-icon green">◎</span><div><small data-i18n="liquidMarkets">雙向流動市場</small><strong id="liquidCount">—</strong><p data-i18n="liquidityFilter">庫存與成交量初篩</p></div></article>
+      <article><span class="stat-icon violet">◫</span><div><small data-i18n="coveredCategories">涵蓋分類</small><strong id="categoryCount">—</strong><p>Currency Exchange</p></div></article>
+    </section>
+
+    <section class="panel flip-panel" aria-labelledby="flipTitle">
+      <div class="flip-header">
+        <div>
+          <p class="eyebrow">FLIP RADAR · LIQUIDITY ADJUSTED</p>
+          <h2 id="flipTitle" data-i18n="flipTitle">倒賣推薦</h2>
+          <p data-i18n="flipDescription">綜合價差、雙邊成交量、庫存與成交平衡度，優先顯示較容易完成來回交易的品項。</p>
+        </div>
+        <button id="scoreHelp" class="score-help" type="button" data-i18n="scoreHelp">評分方式 ⓘ</button>
+      </div>
+      <div id="scoreInfo" class="score-info" hidden data-i18n="scoreInfo">機會分：價差 40% + 最低成交量 30% + 可用庫存 20% + 雙邊成交平衡 10%。僅納入價差 1%–50%、兩端最低成交量 ≥ 10 的市場。</div>
+      <div id="flipList" class="flip-list"><div class="loading"><i></i><span data-i18n="ranking">正在計算推薦順位</span></div></div>
+    </section>
+
+    <section class="market-layout">
+      <aside class="panel categories">
+        <div class="section-title"><span data-i18n="categoryFilter">分類篩選</span><small id="totalRows">0 筆</small></div>
+        <div id="categories" class="category-list"></div>
+        <div class="aside-note"><b data-i18n="riskTitle">價差 ≠ 保證獲利</b><p data-i18n="riskCopy">「可交易」要求雙向庫存、兩端成交量均 ≥ 5 且排除異常價差。仍未計入金幣與滑價，執行前請在遊戲內核對。</p></div>
+      </aside>
+
+      <section class="panel table-panel">
+        <div class="table-head">
+          <div><h2 data-i18n="crossMarket">跨市場價差</h2><p id="updatedAt">正在取得最新快照…</p></div>
+          <div class="segmented" role="group" aria-label="篩選條件">
+            <button class="active" data-filter="liquid" data-i18n="tradeable">可交易</button>
+            <button data-filter="all" data-i18n="all">全部</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th data-i18n="currency">通貨</th><th data-i18n="route">具體操作</th><th data-i18n="buyCost">買入成本</th><th data-i18n="sellReturn">賣出所得</th><th data-i18n="spread">價差</th><th data-i18n="status">狀態</th></tr></thead>
+            <tbody id="rows"><tr><td colspan="6"><div class="loading"><i></i><span data-i18n="analyzing">正在分析獨立市場報價</span></div></td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination"><span id="showing">—</span><button id="more">顯示更多</button></div>
+      </section>
+    </section>
+
+    <section id="guide" class="guide-section">
+      <div class="guide-intro"><p class="eyebrow">QUICK GUIDE</p><h2 data-i18n="guide0">交易前先確認</h2><p data-i18n="guide1">核對以下三項資訊，判斷能否按畫面上的價格完成交易。</p></div>
+      <div class="guide-cards">
+        <article><b>01</b><h3 data-i18n="guide2">檢查雙向庫存</h3><p data-i18n="guide3">確認買入市場有足夠的物品，賣出市場也有足夠的通貨。</p></article>
+        <article><b>02</b><h3 data-i18n="guide4">輸入交易數量</h3><p data-i18n="guide5">遊戲內的報價會隨數量改變。先用小額測試，確認兌換比例與金幣費用。</p></article>
+        <article><b>03</b><h3 data-i18n="guide6">預留價差</h3><p data-i18n="guide7">低於 2% 的價差容易受延遲與滑價影響，優先考慮成交量較大的市場。</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer id="about"><span data-i18n="guide8">POE2 市場看板 · 非 GGG 官方產品</span><span data-i18n="guide9">資料來源 POE2Scout / GGG 通貨交易所</span></footer>
+  <script src="/items-tw.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

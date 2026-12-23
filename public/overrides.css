@@ -1,0 +1,88 @@
+.language-btn {
+  border: 1px solid #4d422c;
+  background: #15130e;
+  color: #d9bc78;
+  padding: 7px 10px;
+  font-size: 10px;
+  letter-spacing: .8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.language-btn:hover { border-color: #8a713e; color: #f2d58e; }
+
+.route {
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+}
+
+.route-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #9da4a6;
+  font-size: 11px;
+}
+
+.route-step b {
+  color: #e4d0a0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-step i {
+  width: 17px;
+  height: 17px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #51452e;
+  border-radius: 50%;
+  color: #caa655;
+  font-style: normal;
+  font-size: 9px;
+  flex: none;
+}
+
+.currency-cell .secondary-name {
+  display: block;
+  color: #667073;
+  font-size: 9px;
+  text-transform: none;
+  max-width: 185px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .topbar { gap: 14px; }
+}
+
+.flip-panel { margin: 16px 0; padding: 0; overflow: hidden; }
+.flip-header { display: flex; justify-content: space-between; gap: 24px; align-items: end; padding: 20px; border-bottom: 1px solid var(--line); }
+.flip-header h2 { margin: 4px 0; font: 22px Georgia, serif; }
+.flip-header p:last-child { margin: 0; color: #7d8587; font-size: 12px; }
+.score-help { background: transparent; border: 1px solid #4d422c; color: #bca267; padding: 7px 10px; cursor: pointer; white-space: nowrap; }
+.score-info { padding: 10px 20px; border-bottom: 1px solid var(--line); background: #231d1255; color: #a69a7d; font-size: 11px; }
+.flip-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.flip-card { padding: 17px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; }
+.flip-card:nth-child(4n) { border-right: 0; }
+.flip-rank { display: flex; justify-content: space-between; align-items: center; color: #6e7678; font-size: 10px; }
+.flip-score { color: var(--gold2); font: 18px Georgia, serif; }
+.flip-item { display: flex; align-items: center; gap: 10px; margin: 12px 0; min-height: 40px; }
+.flip-item img { width: 38px; height: 38px; object-fit: contain; }
+.flip-item b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.flip-item small { color: #687174; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.flip-path { background: #0b0e0f; border: 1px solid #292f31; padding: 9px; font-size: 10px; color: #8f9799; line-height: 1.65; }
+.flip-path strong { color: #dac07f; font-weight: 600; }
+.flip-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.flip-metrics span { color: #697174; font-size: 9px; text-transform: uppercase; }
+.flip-metrics b { display: block; color: #cbd0d0; font-size: 12px; font-variant-numeric: tabular-nums; }
+.flip-empty { grid-column: 1/-1; padding: 45px; text-align: center; color: #71797b; }
+
+@media (max-width: 1000px) { .flip-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .flip-card:nth-child(4n) { border-right: 1px solid var(--line); } .flip-card:nth-child(2n) { border-right: 0; } }
+@media (max-width: 600px) { .flip-header { align-items: start; flex-direction: column; } .flip-list { grid-template-columns: 1fr; } .flip-card { border-right: 0; } }
+
+
+.premium-negative { color: #b27b70; }
