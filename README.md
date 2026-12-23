@@ -12,7 +12,7 @@ npm.cmd start
 
 不需要安装第三方依赖。要求 Node.js 20 或更高版本。
 
-可以直接访问https://johnyjonasson.github.io/POE2CM-Dashboard/进入
+可以直接访问 https://johnyjonasson.github.io/POE2CM-Dashboard/ 进入
 
 ## 数据与计算
 
