@@ -32,6 +32,8 @@ const UI = {
     flipDescription:'綜合價差、雙邊成交量、庫存與成交平衡度，優先顯示較容易完成來回交易的品項。',
     scoreHelp:'評分方式 ⓘ', scoreInfo:'買入支出向上取整，賣出收入向下取整。找出庫存允許、整數毛利率達 1% 且保留原價差 80% 的最小批量（最多試算 50,000 個）。買入支出超過 5,000 崇高石、500 混沌石或 20 神聖石時列為低優先。毛利按快照匯率折算，未計金幣費用及滑價。',
     highCapital:'低優先 · 高投入', batchGross:'單批毛利', batchRoi:'整數毛利率', buyBatch:'買入', sellBatch:'賣出',
+    goldCost:'雙向預估金幣', goldEfficiency:'每千金幣毛利', goldUnknown:'費率缺少',
+    goldHelp:'金幣效率佔 20% 評分，原評分佔 80%。雙向金幣依每段取得的通貨數量與 PoE2DB 費率估算，缺少費率時使用原評分並在同投入組排後。',
     ranking:'正在計算推薦順位', opportunityScore:'機會分', grossPer100:'每 100 EX 毛利', minVolume:'最低成交量', balance:'雙邊平衡',
     noFlip:'目前沒有通過流動性門檻的倒賣品項',
   },
@@ -62,6 +64,8 @@ const UI = {
     flipDescription:'Ranks items by spread, two-way volume, available stock and volume balance to favor routes that are more likely to complete.',
     scoreHelp:'Scoring method ⓘ', scoreInfo:'Round buy cost up and sell proceeds down. Find the smallest stock-supported batch (up to 50,000 items) retaining at least 80% of the spread and 1% gross ROI. Spend above 5,000 EX, 500 CHA or 20 DIV ranks lower. Gross profit uses snapshot rates and excludes fees and slippage.',
     highCapital:'Low priority · High capital', batchGross:'Gross per batch', batchRoi:'Integer gross ROI', buyBatch:'buy', sellBatch:'Sell',
+    goldCost:'Estimated round-trip gold', goldEfficiency:'Gross per 1,000 gold', goldUnknown:'Fee unavailable',
+    goldHelp:'Gold efficiency contributes 20% of the score. Fees are estimated from the quantity received on each leg and PoE2DB rates. Routes with missing rates keep their original score and rank lower within their capital group.',
     ranking:'Ranking flip candidates', opportunityScore:'Opportunity', grossPer100:'Gross / 100 EX', minVolume:'Min volume', balance:'Balance',
     noFlip:'No items currently pass the flip-liquidity threshold',
   },
@@ -101,6 +105,7 @@ function escapeHtml(text='') {
 function applyLanguage() {
   document.documentElement.lang = state.lang === 'zh-TW' ? 'zh-Hant' : 'en';
   document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n); });
+  $('#scoreInfo').textContent += ' ' + t('goldHelp');
   document.querySelectorAll('[data-i18n-html]').forEach((node) => { node.innerHTML = t(node.dataset.i18nHtml); });
   $('#language').textContent = state.lang === 'zh-TW' ? '繁中 / EN' : 'EN / 繁中';
   $('#search').placeholder = state.lang === 'zh-TW' ? '例如：神聖石、Divine、Omen…' : 'e.g. Divine, Omen, 神聖石…';
@@ -213,7 +218,7 @@ function integerFlip(row) {
   return null;
 }
 
-function flipMetrics(row) {
+function flipMetrics(row, goldFees = state.market?.goldFees) {
   if (!row.twoWay || row.spread < 1 || row.spread > 50 || row.minVolume < 10 || row.liquidity <= 0) return null;
   const lowVolume = Math.min(row.buy.volume, row.sell.volume);
   const highVolume = Math.max(row.buy.volume, row.sell.volume);
@@ -225,15 +230,22 @@ function flipMetrics(row) {
   const volumeFactor = Math.min(1, Math.log10(1 + row.minVolume) / 3.5);
   const availableBatches = Math.min(row.buy.itemStock / batch.quantity, row.sell.baseStock / batch.proceeds);
   const stockFactor = Math.min(1, Math.log10(1 + availableBatches) / 3);
-  const score = 100 * ((spreadFactor * .4) + (volumeFactor * .3) + (stockFactor * .2) + (balance * .1));
-  return { ...batch, score, balance: balance * 100 };
+  const sellFee = goldFees?.[row.sell.base];
+  const gold = Number.isFinite(row.goldPerItem) && Number.isFinite(sellFee)
+    ? batch.quantity * row.goldPerItem + batch.proceeds * sellFee : null;
+  const goldYield = gold > 0 ? batch.profit * 1000 / gold : null;
+  const baseScore = spreadFactor * .4 + volumeFactor * .3 + stockFactor * .2 + balance * .1;
+  const score = goldYield == null ? baseScore * 100 : baseScore * 80 + 20 * goldYield / (1 + goldYield);
+  return { ...batch, score, balance: balance * 100, gold, goldYield };
 }
 
 function renderFlipList() {
   const ranked = state.market.rows
     .map((row) => ({ row, metrics: flipMetrics(row) }))
     .filter((entry) => entry.metrics)
-    .sort((a, b) => Number(a.metrics.highCapital)-Number(b.metrics.highCapital) || b.metrics.score-a.metrics.score);
+    .sort((a, b) => Number(a.metrics.highCapital)-Number(b.metrics.highCapital)
+      || Number(a.metrics.goldYield == null)-Number(b.metrics.goldYield == null)
+      || b.metrics.score-a.metrics.score);
   const visible = [
     ...ranked.filter(({metrics})=>!metrics.highCapital).slice(0,8),
     ...ranked.filter(({metrics})=>metrics.highCapital).slice(0,4),
@@ -253,14 +265,64 @@ function renderFlipList() {
         ① ${t('pay')} <strong>${metrics.cost.toLocaleString()} ${baseName(row.buy.base)}</strong> · ${t('buyBatch')} ${metrics.quantity.toLocaleString()}<br>
         ② ${t('sellBatch')} ${metrics.quantity.toLocaleString()} · ${t('receive')} <strong>${metrics.proceeds.toLocaleString()} ${baseName(row.sell.base)}</strong>
       </div>
+      <div class="flip-scale">
+        <label>${local('批數','Batches')} <input type="number" min="1" max="1000000" step="1" value="1" data-batches="${index}"></label>
+        <button type="button" data-max-batches="${index}">${local('按快照庫存取最大','Snapshot max')}</button>
+        <div data-batch-total aria-live="polite"></div>
+      </div>
       <div class="flip-metrics">
         <span>${t('batchGross')}<b>+${format(metrics.profit)} EX</b></span>
         <span>${t('batchRoi')}<b>+${format(metrics.gross, 2)}%</b></span>
         <span>${t('minVolume')}<b>${format(row.minVolume, 0)}</b></span>
         <span>${t('balance')}<b>${format(metrics.balance, 0)}%</b></span>
       </div>
+      <div class="flip-metrics">
+        <span>${t('goldCost')}<b>${metrics.gold == null ? t('goldUnknown') : metrics.gold.toLocaleString()}</b></span>
+        <span>${t('goldEfficiency')}<b>${metrics.goldYield == null ? '—' : format(metrics.goldYield, 3) + ' EX'}</b></span>
+      </div>
     </article>`;
   }).join('');
+  const cards = $('#flipList').querySelectorAll('.flip-card');
+  visible.forEach(({row,metrics},index)=>{
+    const card = cards[index];
+    const input = card.querySelector('[data-batches]');
+    const output = card.querySelector('[data-batch-total]');
+    const maxBatches = Math.min(1000000,Math.floor(Math.min(
+      row.buy.itemStock / metrics.quantity, row.sell.baseStock / metrics.proceeds
+    )));
+    const update = () => {
+      const batches = input.valueAsNumber;
+      if (!input.checkValidity() || !Number.isSafeInteger(batches)) {
+        output.textContent = local('請輸入 1 至 1,000,000 的整數批數。','Enter a whole number from 1 to 1,000,000.');
+        return;
+      }
+      const quantity = batches * metrics.quantity;
+      const cost = batches * metrics.cost;
+      const proceeds = batches * metrics.proceeds;
+      const gold = metrics.gold == null ? t('goldUnknown') : (batches * metrics.gold).toLocaleString();
+      const warnings = [];
+      if (batches > maxBatches) warnings.push(local('超過快照庫存','Exceeds snapshot stock'));
+      if (cost > flipBudget[row.buy.base]) warnings.push(t('highCapital'));
+      output.innerHTML = `<div>${t('buyBatch')} ${quantity.toLocaleString()} · ${t('pay')} ${cost.toLocaleString()} ${baseName(row.buy.base)}</div>
+        <div>${t('sellBatch')} ${quantity.toLocaleString()} · ${t('receive')} ${proceeds.toLocaleString()} ${baseName(row.sell.base)}</div>
+        <div>${local('總毛利','Total gross')} +${format(batches * metrics.profit)} EX · ${t('goldCost')} ${gold}</div>
+        ${warnings.length ? `<div class="premium-negative">${warnings.join(' · ')}</div>` : ''}`;
+    };
+    const maxButton = card.querySelector('[data-max-batches]');
+    maxButton.disabled = maxBatches < 1;
+    maxButton.onclick = () => { input.value = maxBatches; update(); };
+    input.oninput = update;
+    update();
+  });
+}
+
+function snapshotAge(timestamp, locale, now = Date.now()) {
+  const minutes = Math.max(0, Math.floor((now - timestamp.getTime()) / 60000));
+  if (minutes === 0) return local('不到 1 分鐘前','less than 1 minute ago');
+  const relative = new Intl.RelativeTimeFormat(locale);
+  if (minutes < 60) return relative.format(-minutes,'minute');
+  if (minutes < 1440) return relative.format(-Math.floor(minutes / 60),'hour');
+  return relative.format(-Math.floor(minutes / 1440),'day');
 }
 
 function render() {
@@ -274,10 +336,11 @@ function render() {
   $('#liquidCount').textContent = format(liquid.length, 0);
   $('#categoryCount').textContent = new Set(data.rows.map((row) => row.category)).size;
   $('#totalRows').textContent = `${data.rows.length} ${t('rows')}`;
-  const timestamp = data.marketEpoch ? new Date(data.marketEpoch * 1000) : null;
+  const epoch = Number(data.marketEpoch);
+  const timestamp = Number.isFinite(epoch) && epoch > 0 ? new Date(epoch * 1000) : null;
   const locale = state.lang === 'zh-TW' ? 'zh-TW' : 'en-US';
-  const sourceTime = timestamp
-    ? local('成交快照時段 ','Trade snapshot hour ') + timestamp.toLocaleString(locale)
+  const sourceTime = timestamp && Number.isFinite(timestamp.getTime())
+    ? local('成交快照 ','Trade snapshot ') + snapshotAge(timestamp, locale) + '（' + timestamp.toLocaleString(locale) + '）'
     : local('快照時間未知','Snapshot time unknown');
   $('#updatedAt').textContent = `${data.league} · ${sourceTime} · ${local('讀取於','Fetched at')} ${new Date(data.fetchedAt).toLocaleTimeString(locale)} · ${local('歷史成交比例，請在遊戲內核對當前報價','Historical ratios. Check current offers in game.')}`;
   renderFlipList(); renderCategories(); renderRows();

@@ -86,3 +86,7 @@
 
 
 .premium-negative { color: #b27b70; }
+.flip-scale { margin-top: 10px; font-size: 12px; line-height: 1.65; }
+.flip-scale input { width: 7em; }
+.flip-scale input, .flip-scale button { background: #13191a; border: 1px solid #41494b; color: #e0e4e4; padding: 4px 6px; }
+.flip-scale [data-batch-total] { margin-top: 6px; color: #cbd0d0; }

@@ -146,6 +146,24 @@ function normalizePairs(pairs, league) {
 }
 
 let officialHourRequest;
+async function getGoldFees() {
+  const cached = caches.get('gold-fees');
+  if (cached && Date.now() - cached.time < 86400000) return cached.data;
+  try {
+    const response = await fetch('https://poe2db.tw/us/Currency_Exchange', {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw Error(`HTTP ${response.status}`);
+    const html = await response.text();
+    const fees = Object.fromEntries([...html.matchAll(/<a[^>]*>([^<>]+)<\/a><span>(\d+)<\/span>/g)]
+      .map(([, name, value]) => [name.replace(/&#039;|&#39;|&apos;/g, "'").replace(/&amp;/g, '&').trim(), Number(value)]));
+    if (!fees['Exalted Orb'] || !fees['Chaos Orb'] || !fees['Divine Orb']) throw Error('Incomplete exchange fee table');
+    caches.set('gold-fees', {time:Date.now(), data:fees});
+    return fees;
+  } catch {
+    return cached?.data || {};
+  }
+}
 async function getOfficialHour() {
   const hour = Math.floor(Date.now() / 3600000) * 3600;
   const cached = caches.get('ggg-hour');
@@ -200,21 +218,30 @@ async function getMarket(leagueName, force = false) {
   const encoded = encodeURIComponent(league.name);
   const metadataKey = `item-metadata:${league.name}`;
   const saved = caches.get(metadataKey);
-  const [hour, metadata] = await Promise.all([
+  const [hour, metadata, goldFees] = await Promise.all([
     getOfficialHour(),
     saved && Date.now()-saved.time<3600000 ? saved.data :
       upstreamJson(`${API}/poe2/Leagues/${encoded}/SnapshotPairs`).then(data=>{
         caches.set(metadataKey,{time:Date.now(),data});
         return data;
       }).catch(error=>{if (saved) return saved.data; throw error;}),
+    getGoldFees(),
   ]);
   const normalized = normalizePairs(officialPairs(hour.markets,league.name,metadata), {});
+  for (const row of normalized.rows) {
+    row.goldPerItem = Object.hasOwn(goldFees,row.name) ? goldFees[row.name] : null;
+  }
   if (!hour.markets.some(m=>m.league===league.name)) throw Error('此賽季在最新 GGG 小時資料中沒有成交');
   const data = {
     league: league.name,
     fetchedAt: new Date().toISOString(),
     marketEpoch: hour.epoch,
     source: 'GGG Currency Exchange',
+    goldFees: {
+      exalted: goldFees['Exalted Orb'] ?? null,
+      chaos: goldFees['Chaos Orb'] ?? null,
+      divine: goldFees['Divine Orb'] ?? null,
+    },
     cached: false,
     ...normalized,
   };
